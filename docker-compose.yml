@@ -1,0 +1,44 @@
+﻿services:
+  api:
+    image: house-price-mlops:latest
+    container_name: house-price-api
+    working_dir: /app
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_PATH=artifacts/model_pipeline.joblib
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./src:/app/src
+      - ./artifacts:/app/artifacts
+      - ./logs:/app/logs
+      - ./mlruns:/app/mlruns
+      - ./config:/app/config
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  monitoring:
+    image: house-price-mlops:latest
+    container_name: house-price-monitoring
+    working_dir: /app
+    command: python -m src.monitoring.monitor
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      - MONITOR_INTERVAL_SECONDS=10
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./src:/app/src
+      - ./logs:/app/logs
+      - ./config:/app/config
+      - ./mlruns:/app/mlruns
+    restart: unless-stopped

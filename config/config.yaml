@@ -1,0 +1,22 @@
+data:
+  train_path: "data/raw/train.csv"
+  test_path: "data/raw/test.csv"
+  target_column: "SalePrice"
+  test_size: 0.2
+  random_state: 42
+
+model:
+  type: "ridge" # pilihan: ridge, random_forest, gradient_boosting
+  alpha: 10.0
+  n_estimators: 200
+  max_depth: 8
+
+mlflow:
+  tracking_uri: "mlruns"
+  experiment_name: "house_price_prediction"
+  artifact_path: "model"
+
+logging:
+  level: "INFO"
+  log_dir: "logs"
+  log_file: "logs/app.log"

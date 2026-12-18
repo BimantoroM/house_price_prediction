@@ -1,5 +1,8 @@
 ﻿import os
-import resource
+try:
+    import resource  # hanya ada di Linux/macOS
+except ImportError:
+    resource = None
 import time
 from typing import Any
 
@@ -8,6 +11,8 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
+from pathlib import Path
+from fastapi.responses import FileResponse
 
 from src.utils.config import load_config
 from src.utils.logger import get_logger, log_event
@@ -59,12 +64,13 @@ class PredictResponse(BaseModel):
 
 
 def _get_system_metrics(latency_ms: float, row_count: int) -> dict[str, Any]:
-    rss_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    rss_mb = round(rss_kb / 1024, 2)
+    rss_mb = None
+    if resource is not None:
+        rss_mb = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 2)
     load_1m = None
     try:
         load_1m = round(os.getloadavg()[0], 2)
-    except OSError:
+    except (OSError, AttributeError):
         load_1m = None
 
     return {
@@ -205,3 +211,10 @@ def predict(payload: PredictRequest, request: Request) -> PredictResponse:
             status_code=400,
             detail=f"Gagal melakukan prediksi: {exc}",
         ) from exc
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def serve_ui():
+    return FileResponse(STATIC_DIR / "index.html")

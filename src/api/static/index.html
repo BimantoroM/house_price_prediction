@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House Prices Prediction</title>
+<style>
+  :root {
+    --bg: #0b1b1f;
+    --panel: #10252a;
+    --panel-2: #142d33;
+    --border: rgba(232, 187, 118, 0.22);
+    --border-soft: rgba(152, 182, 179, 0.16);
+    --gold: #e7b56b;
+    --gold-dim: rgba(231, 181, 107, 0.16);
+    --rose: #eb9d97;
+    --text: #eef4f2;
+    --muted: #98b1ae;
+    --track: #223e45;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background:
+      radial-gradient(900px 520px at 15% -10%, rgba(231, 181, 107, 0.10), transparent 60%),
+      radial-gradient(820px 520px at 90% 100%, rgba(44, 128, 130, 0.18), transparent 62%),
+      var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    padding: 28px 22px 36px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1140px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .section-head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border-soft);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1.25fr 0.92fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  .left-col {
+    display: grid;
+    gap: 12px;
+  }
+
+  .box {
+    background: var(--panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 14px 18px;
+  }
+
+  .box-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .label-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .chip-val {
+    background: var(--panel-2);
+    border: 1px solid var(--border-soft);
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .readout {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .minmax {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--gold) var(--fill), var(--track) var(--fill));
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6.5px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 3px solid var(--panel);
+    box-shadow: 0 0 0 2px var(--gold);
+  }
+
+  input[type=range]::-moz-range-track {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--track);
+  }
+
+  input[type=range]::-moz-range-progress {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--gold);
+  }
+
+  input[type=range]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 2px solid var(--panel);
+  }
+
+  .field-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  select, input[type=number] {
+    width: 100%;
+    background: #0d1f24;
+    color: var(--text);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ac-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .segment {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 240px;
+    background: #0d1f24;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 3px;
+  }
+
+  .segment button {
+    border: 0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .segment button[aria-pressed=true] {
+    background: linear-gradient(135deg, var(--rose), var(--gold));
+    color: #132125;
+  }
+
+  .result-panel {
+    background: linear-gradient(180deg, #132b31 0%, #0d2025 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: inset 0 0 0 1px rgba(231, 181, 107, 0.08);
+  }
+
+  .result-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  .result-center {
+    text-align: center;
+    padding: 28px 0;
+  }
+
+  .meta-pill {
+    display: inline-block;
+    background: rgba(11, 27, 31, 0.72);
+    border: 1px solid var(--border-soft);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+  }
+
+  #price {
+    font-size: clamp(42px, 5.4vw, 64px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text);
+    line-height: 1.05;
+  }
+
+  #status {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+
+  .result-foot {
+    border-top: 1px solid var(--border-soft);
+    padding-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .footer-bar {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border-soft);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+  }
+
+  input:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .pair { grid-template-columns: 1fr; }
+    .ac-row { flex-direction: column; align-items: stretch; }
+    .segment { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>House Prices Prediction</h1>
+  </header>
+
+  <div class="section-head">Property Parameters</div>
+
+  <div class="layout">
+    <div class="left-col">
+      <div class="box">
+        <div class="box-top">
+          <div class="label-inline">
+            <span>Land Area</span>
+            <span class="chip-val" id="landChip">100 m²</span>
+          </div>
+          <span class="readout" id="landOut">100 m²</span>
+        </div>
+        <input id="land" type="range" min="20" max="500" value="100">
+        <div class="minmax"><span>Min</span><span>Max</span></div>
+      </div>
+
+      <div class="box">
+        <div class="box-top">
+          <div class="label-inline"><span>Building Area</span></div>
+          <span class="readout" id="buildingOut">146 m²</span>
+        </div>
+        <input id="building" type="range" min="20" max="600" value="146">
+        <div class="minmax"><span>Min</span><span>Max</span></div>
+      </div>
+
+      <div class="pair">
+        <div class="box">
+          <div class="box-top">
+            <span class="label-inline">Bedrooms</span>
+            <span class="readout" id="bedOut">5</span>
+          </div>
+          <input id="bed" type="range" min="1" max="10" value="5">
+          <div class="minmax"><span>Min</span><span>Max</span></div>
+        </div>
+        <div class="box">
+          <div class="box-top">
+            <span class="label-inline">Bathrooms</span>
+            <span class="readout" id="bathOut">2</span>
+          </div>
+          <input id="bath" type="range" min="1" max="7" value="2">
+          <div class="minmax"><span>Min</span><span>Max</span></div>
+        </div>
+      </div>
+
+      <div class="pair">
+        <div class="box">
+          <label class="field-label" for="neighborhood">Neighborhood</label>
+          <select id="neighborhood">
+            <option value="NAmes">NAmes (North Ames)</option>
+            <option value="CollgCr">CollgCr (College Creek)</option>
+            <option value="OldTown">OldTown (Old Town)</option>
+            <option value="Somerst" selected>Somerst (Somerset)</option>
+            <option value="NridgHt">NridgHt (Northridge Heights)</option>
+            <option value="Edwards">Edwards</option>
+          </select>
+        </div>
+        <div class="box">
+          <label class="field-label" for="rate">Kurs USD → IDR</label>
+          <input id="rate" type="number" min="1000" max="50000" step="10" value="18445">
+        </div>
+      </div>
+
+      <div class="box ac-row">
+        <span class="label-inline" id="acLabel">Central Air Conditioning</span>
+        <div class="segment" role="group" aria-labelledby="acLabel">
+          <button type="button" data-ac="Y" aria-pressed="true">Yes</button>
+          <button type="button" data-ac="N" aria-pressed="false">No</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="result-panel" aria-label="Estimated Property Price">
+      <div class="result-kicker">Estimated Property Price</div>
+
+      <div class="result-center">
+        <div class="meta-pill" id="metaPill">Kurs: 18.445 · Model Ames AS</div>
+        <div id="price" aria-live="polite">Rp …</div>
+        <div id="status">Menghubungkan ke /predict…</div>
+      </div>
+
+      <div class="result-foot">
+        <span>Area: <strong id="sqftOut">—</strong></span>
+        <span>Lokasi: <strong id="locOut">Somerst</strong></span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer-bar">
+    <span>Feature Importance:</span>
+    <span class="badge">Ames, US Dataset</span>
+    <span class="badge" id="liveBadge">Inference: Live</span>
+  </div>
+</div>
+
+<script>
+  const USD_TO_IDR = 18445;
+  const M2_TO_SQFT = 10.7639;
+
+  const $ = id => document.getElementById(id);
+  const sliders = ["land", "building", "bed", "bath"];
+  let centralAir = "Y", timer, latest = 0;
+
+  function paint() {
+    for (const id of sliders) {
+      const s = $(id);
+      s.style.setProperty("--fill", (s.value - s.min) / (s.max - s.min) * 100 + "%");
+      if (id === "land") {
+        $("landChip").textContent = `${s.value} m²`; $("landOut").textContent = `${s.value} m²`;
+      } else if (id === "building") {
+        $("buildingOut").textContent = `${s.value} m²`; } else { $(id + "Out").textContent = s.value; } } const sqft = Math.round($("building").value * M2_TO_SQFT); $("sqftOut").textContent = `${sqft.toLocaleString("en-US")} sqft`;
+    $("locOut").textContent = $("neighborhood").value;
+  }
+
+  function rupiah(n) {
+    return n >= 1e9 ? `Rp ${(n / 1e9).toFixed(2)} M` : `Rp ${Math.round(n / 1e6)} Jt`;
+  }
+
+  async function predict() {
+    const id = ++latest;
+    const rate = Math.max(1000, Number($("rate").value) || USD_TO_IDR);
+    const house = {
+      LotArea: Math.round($("land").value * M2_TO_SQFT),
+      GrLivArea: Math.round($("building").value * M2_TO_SQFT),
+      BedroomAbvGr: Number($("bed").value),
+      FullBath: Number($("bath").value),
+      CentralAir: centralAir,
+      Neighborhood: $("neighborhood").value
+    };
+    try {
+      const res = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ instances: [house] })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`); const data = await res.json(); if (id !== latest) return;  const usd = Number(data.predictions[0].predicted_sale_price); const idrExact = Math.round(usd * rate); $("price").textContent = rupiah(idrExact); $("metaPill").textContent = `Kurs: ${rate.toLocaleString("id-ID")} · Model Ames AS`;
+      $("status").textContent = `US$ ${Math.round(usd).toLocaleString("en-US")} = Rp ${idrExact.toLocaleString("id-ID")}`;
+      $("liveBadge").textContent = "Inference: Live";
+    } catch (err) {
+      if (id !== latest) return;
+      $("price").textContent = "Rp …";
+      $("status").textContent = `Gagal memanggil /predict (${err.message}).`;
+      $("liveBadge").textContent = "Inference: Error";
+    }
+  }
+
+  function update() {
+    paint();
+    clearTimeout(timer);
+    timer = setTimeout(predict, 150);
+  }
+
+  sliders.forEach(id => $(id).addEventListener("input", update));
+  $("neighborhood").addEventListener("change", update);
+  $("rate").addEventListener("input", update);
+  document.querySelectorAll("[data-ac]").forEach(btn => btn.addEventListener("click", () => {
+    centralAir = btn.dataset.ac;
+    document.querySelectorAll("[data-ac]").forEach(b => b.setAttribute("aria-pressed", b === btn));
+    update();
+  }));
+
+  paint();
+  predict();
+</script>
+</body>
+</html>

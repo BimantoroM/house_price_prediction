@@ -108,15 +108,39 @@
     font-weight: 500;
   }
 
-  .chip-val {
-    background: var(--panel-2);
+  .num-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0d1f24;
     border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 4px 10px;
+  }
+
+  .num-wrap input[type=number] {
+    width: 72px;
+    background: transparent;
+    border: 0;
+    padding: 2px 0;
+    text-align: right;
     color: var(--gold);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .num-wrap input[type=number]:focus-visible {
+    outline: none;
+  }
+
+  .num-wrap:focus-within {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(231, 181, 107, 0.2);
+  }
+
+  .num-unit {
     font-size: 12px;
-    font-weight: 600;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-variant-numeric: tabular-nums;
+    color: var(--muted);
   }
 
   .readout {
@@ -348,23 +372,26 @@
     <div class="left-col">
       <div class="box">
         <div class="box-top">
-          <div class="label-inline">
-            <span>Land Area</span>
-            <span class="chip-val" id="landChip">100 m²</span>
+          <label class="label-inline" for="landNum">Land Area</label>
+          <div class="num-wrap">
+            <input id="landNum" type="number" min="20" max="500" value="100">
+            <span class="num-unit">m²</span>
           </div>
-          <span class="readout" id="landOut">100 m²</span>
         </div>
         <input id="land" type="range" min="20" max="500" value="100">
-        <div class="minmax"><span>Min</span><span>Max</span></div>
+        <div class="minmax"><span>20 m²</span><span>500 m²</span></div>
       </div>
 
       <div class="box">
         <div class="box-top">
-          <div class="label-inline"><span>Building Area</span></div>
-          <span class="readout" id="buildingOut">146 m²</span>
+          <label class="label-inline" for="buildingNum">Building Area</label>
+          <div class="num-wrap">
+            <input id="buildingNum" type="number" min="20" max="600" value="146">
+            <span class="num-unit">m²</span>
+          </div>
         </div>
         <input id="building" type="range" min="20" max="600" value="146">
-        <div class="minmax"><span>Min</span><span>Max</span></div>
+        <div class="minmax"><span>20 m²</span><span>600 m²</span></div>
       </div>
 
       <div class="pair">
@@ -444,14 +471,23 @@
   const sliders = ["land", "building", "bed", "bath"];
   let centralAir = "Y", timer, latest = 0;
 
+  function clampRange(input, value) {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    return Math.min(max, Math.max(min, value));
+  }
+
   function paint() {
     for (const id of sliders) {
       const s = $(id);
       s.style.setProperty("--fill", (s.value - s.min) / (s.max - s.min) * 100 + "%");
-      if (id === "land") {
-        $("landChip").textContent = `${s.value} m²`; $("landOut").textContent = `${s.value} m²`;
-      } else if (id === "building") {
-        $("buildingOut").textContent = `${s.value} m²`; } else { $(id + "Out").textContent = s.value; } } const sqft = Math.round($("building").value * M2_TO_SQFT); $("sqftOut").textContent = `${sqft.toLocaleString("en-US")} sqft`;
+      const num = $(id + "Num");
+      if (num && document.activeElement !== num) num.value = s.value;
+      const out = $(id + "Out");
+      if (out) out.textContent = s.value;
+    }
+    const sqft = Math.round($("building").value * M2_TO_SQFT);
+    $("sqftOut").textContent = `${sqft.toLocaleString("en-US")} sqft`;
     $("locOut").textContent = $("neighborhood").value;
   }
 
@@ -476,7 +512,14 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ instances: [house] })
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`); const data = await res.json(); if (id !== latest) return;  const usd = Number(data.predictions[0].predicted_sale_price); const idrExact = Math.round(usd * rate); $("price").textContent = rupiah(idrExact); $("metaPill").textContent = `Kurs: ${rate.toLocaleString("id-ID")} · Model Ames AS`;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (id !== latest) return;
+
+      const usd = Number(data.predictions[0].predicted_sale_price);
+      const idrExact = Math.round(usd * rate);
+      $("price").textContent = rupiah(idrExact);
+      $("metaPill").textContent = `Kurs: ${rate.toLocaleString("id-ID")} · Model Ames AS`;
       $("status").textContent = `US$ ${Math.round(usd).toLocaleString("en-US")} = Rp ${idrExact.toLocaleString("id-ID")}`;
       $("liveBadge").textContent = "Inference: Live";
     } catch (err) {
@@ -494,6 +537,27 @@
   }
 
   sliders.forEach(id => $(id).addEventListener("input", update));
+
+  ["land", "building"].forEach(id => {
+    const s = $(id);
+    const num = $(id + "Num");
+    num.addEventListener("input", () => {
+      const raw = Number(num.value);
+      if (num.value !== "" && !Number.isNaN(raw)) {
+        s.value = clampRange(s, raw);
+        update();
+      }
+    });
+    num.addEventListener("blur", () => {
+      const fallback = Number(s.min);
+      const parsed = num.value === "" ? fallback : Number(num.value);
+      const clamped = clampRange(s, Number.isNaN(parsed) ? fallback : parsed);
+      num.value = clamped;
+      s.value = clamped;
+      update();
+    });
+  });
+
   $("neighborhood").addEventListener("change", update);
   $("rate").addEventListener("input", update);
   document.querySelectorAll("[data-ac]").forEach(btn => btn.addEventListener("click", () => {
